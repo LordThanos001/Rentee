@@ -1,0 +1,23 @@
+{
+  "root": false,
+  "extends": "//",
+  "files": {
+    "includes": ["src/**/*", ".storybook/**/*", "stories/**/*", "scripts/**/*", "package.json", "tsconfig*.json"]
+  },
+  "css": {
+    "parser": {
+      "cssModules": false,
+      "tailwindDirectives": true
+    }
+  },
+  "linter": {
+    "domains": {
+      "react": "recommended"
+    },
+    "rules": {
+      "correctness": {
+        "useExhaustiveDependencies": "warn"
+      }
+    }
+  }
+}
