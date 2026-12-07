@@ -1,0 +1,578 @@
+/**
+ * Stage layout and effects: the responsive workspace/activity frame and
+ * animated gradient/pseudo-element effects that
+ * Tailwind utilities cannot express (mouse-follow spotlight, conic
+ * border-spin, sheen/shimmer/progress tracks) plus the `.stage-md`
+ * markdown element styles. Element styling otherwise uses Tailwind utilities
+ * on the shared theme tokens; element-level animations (fadeUp, word-in,
+ * pop-in) live in tailwind.config.cjs. These effects READ the theme tokens
+ * too, so a theme rewrite restyles them — no palette lives here, only motion
+ * geometry. Behavior hooks in JSX are data-* attributes, never class names.
+ */
+
+@property --stage-ang {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* Scrollbar-hide helper (no Tailwind equivalent that works cross-browser). */
+.stage-noscroll {
+  scrollbar-width: none;
+}
+.stage-noscroll::-webkit-scrollbar {
+  display: none;
+}
+
+.stage-omnibox,
+.stage-voice {
+  --stage-composer-size: 4.125rem;
+}
+.stage-composer {
+  min-height: var(--stage-composer-size);
+}
+.stage-voice-control {
+  height: var(--stage-composer-size);
+  min-width: var(--stage-composer-size);
+}
+
+/* Keep one mounted call control as typing takes priority. */
+.stage-call-button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 0.75rem;
+  width: max-content;
+  height: var(--stage-composer-size);
+  padding-inline: 1.75rem;
+  transition:
+    grid-template-columns 280ms cubic-bezier(0.2, 0.75, 0.2, 1),
+    column-gap 280ms cubic-bezier(0.2, 0.75, 0.2, 1),
+    padding-inline 280ms cubic-bezier(0.2, 0.75, 0.2, 1),
+    background-color 150ms ease,
+    scale 150ms ease;
+}
+.stage-call-label {
+  min-width: 0;
+  overflow: hidden;
+  text-align: start;
+  transition: opacity 140ms ease;
+}
+.stage-omnibox:is(:has(textarea:focus), [data-has-draft="true"]) .stage-call-button {
+  grid-template-columns: 20px minmax(0, 0fr);
+  column-gap: 0;
+  padding-inline: calc((var(--stage-composer-size) - 20px) / 2);
+}
+.stage-omnibox:is(:has(textarea:focus), [data-has-draft="true"]) .stage-call-label {
+  opacity: 0;
+}
+@media (max-width: 767px) {
+  .stage-call-button {
+    grid-template-columns: 20px;
+    column-gap: 0;
+    padding-inline: calc((var(--stage-composer-size) - 20px) / 2);
+  }
+  .stage-call-label {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-call-button,
+  .stage-call-label {
+    transition: none;
+  }
+}
+
+.stage-activity-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+}
+
+.stage-activity-passive-status {
+  display: none;
+}
+
+/* Activity inspection is temporarily hidden; live status remains non-interactive. */
+.stage .stage-activity-trigger,
+.stage .stage-activity-panel {
+  display: none;
+}
+.stage .stage-activity-passive-status {
+  display: flex;
+}
+.stage-progress-line .shimmer-text {
+  --shimmer-highlight: var(--foreground);
+  --shimmer-highlight-opacity: 1;
+}
+.stage-progress-copy {
+  animation: stage-progress-arrive 180ms ease-out;
+}
+@keyframes stage-progress-arrive {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-progress-copy {
+    animation: none;
+  }
+}
+.stage-activity-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.625rem;
+  inset-block: 1.5rem 0;
+  width: 1px;
+  background: hsl(var(--border));
+}
+.stage-activity-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.5rem;
+  color: hsl(var(--muted-foreground));
+}
+.stage-activity-step[data-activity-state="failed"] .stage-activity-mark {
+  color: hsl(var(--destructive));
+}
+.stage-activity-working {
+  gap: 2px;
+  color: hsl(var(--foreground));
+}
+.stage-activity-working > span {
+  width: 2px;
+  height: 0.625rem;
+  border-radius: 1px;
+  background: currentColor;
+  animation: stage-activity-pulse 1.2s ease-in-out infinite alternate;
+}
+.stage-activity-working > span:nth-child(2) {
+  animation-delay: -0.4s;
+}
+.stage-activity-working > span:nth-child(3) {
+  animation-delay: -0.8s;
+}
+@keyframes stage-activity-pulse {
+  from {
+    transform: scaleY(0.4);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-activity-working > span {
+    animation: none;
+  }
+}
+
+/* Keyframes for the pseudo-element effects below. */
+@keyframes stage-glimm {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes stage-border-spin {
+  to {
+    --stage-ang: 360deg;
+  }
+}
+
+/* Effect colors (--stage-spot, --stage-sheen) are
+ * theme tokens — defined per mode in styles/light-theme-colors.css and
+ * styles/dark-theme-colors.css, overridable by agent themes like any other
+ * token. This file only consumes them. */
+
+.stage-canvas-page[data-exiting] {
+  pointer-events: none;
+}
+
+/* The composition owns entry motion; nested template text/fields do not cascade. */
+.stage-surface .animate-fadeUp {
+  animation: none;
+}
+.stage-surface > .a2ui-composition > * {
+  animation: stage-block-reveal 180ms ease-out;
+}
+@keyframes stage-block-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Featured-card animated conic border. */
+.stage-featured-border {
+  background: conic-gradient(
+    from var(--stage-ang),
+    hsl(var(--primary)) 0%,
+    transparent 18%,
+    transparent 55%,
+    hsl(var(--primary)) 72%,
+    transparent 90%
+  );
+  animation: stage-border-spin 3.2s linear infinite;
+}
+
+/* Hover spotlight — follows the pointer via runtime --stage-mx/--stage-my. */
+.stage-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  background: radial-gradient(
+    320px circle at var(--stage-mx, 50%) var(--stage-my, 50%),
+    var(--stage-spot),
+    transparent 65%
+  );
+}
+.stage-spotlight:hover::before {
+  opacity: 1;
+}
+
+/* Sheen sweep on chips / CTAs. */
+.stage-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, var(--stage-sheen) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: stage-glimm 2.5s cubic-bezier(0.55, 0, 0.25, 1) infinite;
+}
+
+/* Skeleton shimmer track. */
+.stage-shimmer-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, var(--shimmer-b) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: stage-glimm 1.6s ease-in-out infinite;
+}
+
+/* Waterfall: children's sweeps cascade top to bottom. */
+.stage-skeleton-stagger > :nth-child(2)::after {
+  animation-delay: 90ms;
+}
+.stage-skeleton-stagger > :nth-child(3)::after {
+  animation-delay: 180ms;
+}
+.stage-skeleton-stagger > :nth-child(4)::after {
+  animation-delay: 270ms;
+}
+.stage-skeleton-stagger > :nth-child(5)::after {
+  animation-delay: 360ms;
+}
+.stage-skeleton-stagger > :nth-child(6)::after {
+  animation-delay: 450ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-surface > .a2ui-composition > *,
+  .stage .animate-fadeUp,
+  .stage-featured-border,
+  .stage-spotlight::before,
+  .stage-sheen::after,
+  .stage-shimmer-track::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion must override the effect animations */
+    animation: none !important;
+  }
+  .stage-canvas-page {
+    /* biome-ignore lint/complexity/noImportantStyles: suppress inline motion immediately when the preference changes */
+    opacity: 1 !important;
+  }
+  .stage-canvas-page[data-exiting] {
+    visibility: hidden;
+  }
+}
+
+/* Markdown element styles — styling of HTML the markdown renderer emits, which
+   utilities can't reach. Colors via theme tokens. Applied via `.stage-md`. */
+.stage-md p {
+  margin: 0 0 0.9em;
+}
+.stage-md p:last-child {
+  margin-bottom: 0;
+}
+.stage-md ul,
+.stage-md ol {
+  margin: 0 0 0.9em;
+  padding-left: 1.3em;
+}
+.stage-md li {
+  margin: 0.25em 0;
+}
+.stage-md a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.stage-md code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.85em;
+  background: hsl(var(--muted));
+  border-radius: var(--radius-sm);
+  padding: 1px 5px;
+}
+.stage-md h1,
+.stage-md h2,
+.stage-md h3 {
+  font-size: 1.05em;
+  font-weight: 650;
+  color: hsl(var(--foreground));
+  margin: 1.1em 0 0.45em;
+}
+.stage-md blockquote {
+  margin: 0 0 0.9em;
+  padding-left: 0.9em;
+  border-left: 2px solid hsl(var(--border));
+  color: hsl(var(--muted-foreground));
+}
+.stage-md strong {
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+.stage [data-surface-preview] :is(button, input, select, textarea, a, [role="button"]) {
+  opacity: 0.5;
+}
+
+.stage-frame {
+  container: stage / inline-size;
+}
+.stage {
+  display: grid;
+  height: var(--stage-viewport-height, 100dvh);
+  transform: var(--stage-viewport-transform, none);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+.stage-workspace {
+  container: canvas / inline-size;
+  grid-row: 1;
+}
+.stage-canvas {
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  scrollbar-color: hsl(var(--muted-foreground)) transparent;
+}
+.stage-header,
+.stage-page {
+  padding-inline: 5rem;
+}
+.stage-dock {
+  --stage-dock-gutter: 1.25rem;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  grid-column: 1;
+  grid-row: 1;
+  padding-left: max(var(--stage-dock-gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--stage-dock-gutter), env(safe-area-inset-right, 0px));
+}
+/* One backing starts at the measured composer/waveform edge, not above it.
+   Activity and attachment rows do not extend the blur into the response. */
+.stage-dock-backdrop {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--stage-dock-backdrop-top, 0px);
+  bottom: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    hsl(var(--background) / 0),
+    hsl(var(--background) / 0.8) 50%,
+    hsl(var(--background)) 85%
+  );
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  mask-image: linear-gradient(to bottom, transparent, black 45%);
+}
+@media (min-width: 768px) {
+  .stage-dock {
+    --stage-dock-gutter: 1.75rem;
+  }
+}
+.stage-dock .stage-progress-line,
+.stage-dock .stage-activity-trigger {
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+}
+.stage-dock .stage-activity-trigger {
+  pointer-events: auto;
+}
+.stage-dock .stage-progress-line {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-inline: auto;
+  min-height: 2.25rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 0.125rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 2rem;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.stage-dock .stage-progress-copy {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 auto;
+}
+.stage-dock .stage-progress-line .shimmer-text {
+  background: none;
+  color: hsl(var(--foreground));
+  animation: none;
+}
+.stage-dock .stage-progress-line[data-working="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 10%,
+    hsl(var(--primary) / 0.1) 35%,
+    hsl(var(--card) / 0.95) 50%,
+    hsl(var(--primary) / 0.16) 65%,
+    transparent 90%
+  );
+  transform: translateX(-100%);
+  animation: stage-glimm 1.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-dock .stage-progress-line[data-working="true"]::before {
+    animation: none;
+    transform: none;
+    opacity: 0.4;
+  }
+}
+.stage-activity-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: min(32dvh, 22rem);
+  grid-row: 2;
+  border-block-start: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+}
+.stage-activity-panel[hidden],
+.stage[data-keyboard-compact="true"] .stage-activity-panel {
+  display: none;
+}
+.stage-activity-panel summary::-webkit-details-marker {
+  display: none;
+}
+@container stage (min-width: 70rem) {
+  .stage {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .stage[data-activity-open="true"][data-keyboard-compact="false"] {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+  }
+  .stage-workspace {
+    grid-column: 1;
+  }
+  .stage-activity-panel {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    height: auto;
+    border-block-start: 0;
+    border-inline-start: 1px solid hsl(var(--border));
+  }
+  .stage-activity-header {
+    height: 4rem;
+  }
+  .stage-activity-scroll {
+    padding-block: 1.25rem;
+  }
+}
+@container canvas (max-width: 50rem) {
+  .stage-header,
+  .stage-page {
+    padding-inline: 1.25rem 2.5rem;
+  }
+}
+
+/* Compact touch layouts use one document scroller, including while typing.
+ * Do not reintroduce a bounded frame on keyboard open: that would collapse
+ * the document and discard its scroll position. Fixed controls use visual-
+ * viewport offsets instead. Desktop keeps the bounded workspace above. */
+@media (pointer: coarse) and (max-width: 767px),
+  (pointer: coarse) and (max-width: 1023px) and (max-height: 500px) {
+  .stage-frame,
+  .stage-workspace {
+    /* No layout containment above the viewport-fixed controls. Surface-local
+     * query containers remain intact; mobile shell gutters are set below. */
+    container-type: normal;
+  }
+  .stage {
+    --stage-mobile-activity-height: 0px;
+    --stage-mobile-bottom-clearance: calc(
+      var(--stage-keyboard-inset, 0px) +
+      var(--stage-mobile-activity-height)
+    );
+    display: block;
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+    transform: none;
+  }
+  .stage .stage-canvas {
+    height: auto;
+    /* hidden + visible computes to hidden + auto, silently recreating a
+     * scroll container. clip + visible keeps the document as the scroller. */
+    overflow-x: clip;
+    overflow-y: visible;
+    scrollbar-gutter: auto;
+  }
+  .stage .stage-header,
+  .stage .stage-page {
+    padding-inline: max(1.25rem, env(safe-area-inset-left, 0px))
+      max(2.5rem, env(safe-area-inset-right, 0px));
+  }
+  .stage .stage-page {
+    padding-top: max(2rem, env(safe-area-inset-top, 0px));
+  }
+  .stage .stage-dock {
+    position: fixed;
+    bottom: var(--stage-mobile-bottom-clearance);
+  }
+  .stage .stage-floating-notice {
+    position: fixed;
+    transform: translateY(calc(-1 * var(--stage-mobile-bottom-clearance)));
+  }
+  .stage .stage-turn-rail {
+    position: fixed;
+    top: max(var(--stage-visual-top, 0px), env(safe-area-inset-top, 0px));
+    bottom: var(--stage-mobile-bottom-clearance);
+  }
+  .stage[data-activity-open="true"][data-keyboard-compact="false"] {
+    --stage-mobile-activity-height: min(32dvh, 22rem);
+  }
+  .stage .stage-activity-panel {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 11;
+  }
+  .stage[data-keyboard-compact="true"] .stage-dock {
+    padding-bottom: 0.75rem;
+  }
+}
