@@ -1,0 +1,13 @@
+:root.light {
+  --primary: 155 42% 24%;
+  --primary-foreground: 38 28% 96%;
+  --voice-wave-listening: 27 62% 52%;
+  --voice-wave-speaking: 155 42% 24%;
+}
+
+:root.dark {
+  --primary: 155 42% 68%;
+  --primary-foreground: 160 24% 10%;
+  --voice-wave-listening: 27 68% 66%;
+  --voice-wave-speaking: 155 42% 68%;
+}

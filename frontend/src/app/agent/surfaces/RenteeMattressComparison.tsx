@@ -1,0 +1,11 @@
+import type {FC} from 'react';
+import type {A2uiNodeViewProps} from '@/app/lib/a2ui/catalog.tsx';
+import {arr,num,str} from '@/app/lib/a2ui/props.ts';
+import {isRecord} from '@/app/lib/util/type-guards.ts';
+import {RenteePromptSuggestions} from './RenteePromptSuggestions.tsx';
+const money=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+export const RenteeMattressComparison:FC<A2uiNodeViewProps>=({node})=>{
+ const products=arr(node.props.products).filter(isRecord);
+ const rows:[string,(p:Record<string,unknown>)=>string][]=[['Category',p=>str(p.category)],['Construction',p=>str(p.construction)],['Feel',p=>str(p.feel)],['Cooling',p=>str(p.cooling)],['Available sizes',p=>arr(p.sizeOptions).map(String).join(', ')||'Check official page'],['Starting price snapshot',p=>num(p.priceFrom)===undefined?'See official page':money(num(p.priceFrom)!) ]];
+ return <section className="w-full min-w-0 space-y-5 py-4 text-foreground"><header><p className="text-xs font-semibold uppercase tracking-widest text-primary">{str(node.props.label)}</p><h2 className="mt-2 font-serif text-3xl font-semibold">{str(node.props.heading)}</h2></header><div className="overflow-x-auto rounded-2xl border border-border"><table className="w-full min-w-[620px] table-fixed text-left text-sm"><thead className="bg-muted/60"><tr><th className="w-36 p-3">Feature</th>{products.map(p=><th key={str(p.id)} className="p-3 align-top"><img src={str(p.imageUrl)} alt="" className="mb-2 h-24 w-full rounded-lg object-cover"/><span className="font-semibold">{str(p.name)}</span></th>)}</tr></thead><tbody>{rows.map(([label,get])=><tr key={label} className="border-t border-border"><th className="bg-muted/30 p-3 align-top font-medium">{label}</th>{products.map(p=><td key={str(p.id)} className="p-3 align-top leading-relaxed">{get(p)}</td>)}</tr>)}</tbody></table></div><p className="rounded-xl bg-muted/50 p-4 text-sm leading-relaxed text-muted-foreground">{str(node.props.comparisonNote)}</p><p className="text-xs text-muted-foreground">This comparison organizes public product information. It does not determine medical suitability or guarantee personal comfort.</p><RenteePromptSuggestions prompts={['Summarize the practical trade-offs between these options.','What should I try in person before deciding?']}/></section>;
+};
