@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f9f8f6" />
+
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Agentplace" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@100;200;300;400;500;600;700;800;900"
+      media="all"
+    />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Agentplace agent</title>
+    <link rel="stylesheet" href="/main.css?v=8" />
+
+    <!-- Development tools, DO NOT REMOVE -->
+    <script src="/sprintf.min.js"></script>
+    <script src="/livereload.js"></script>
+    <script src="/overlay.js"></script>
+    <script type="module" src="/server-status-overlay.js"></script>
+    <style>
+      /* Initial canvas color before the stylesheet loads. Native page content
+         may reach the browser edges; do not cover it with a fixed tint strip. */
+      html,
+      body {
+        background-color: hsl(var(--background, 40 20% 97%));
+      }
+      @supports (-webkit-touch-callout: none) {
+        @media (max-width: 991px) {
+          body {
+            background-color: transparent;
+          }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="/main.js?v=8"></script>
+    <script>
+      // On-device chrome diagnostics: open with ?chrome-debug=1 and screenshot.
+      if (location.search.includes('chrome-debug')) {
+        const panel = document.createElement('pre');
+        panel.style.cssText =
+          'position:fixed;top:15%;left:8px;right:8px;z-index:9999;background:#000c;color:#0f0;' +
+          'font:11px monospace;padding:8px;border-radius:8px;pointer-events:none;white-space:pre-wrap';
+        document.body.appendChild(panel);
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom)';
+        document.body.appendChild(probe);
+        const report = () => {
+          const cs = getComputedStyle(document.documentElement);
+          const stage = document.querySelector('.stage');
+          const canvas = document.querySelector('.stage-canvas');
+          const dock = document.querySelector('.stage-dock');
+          const stageStyle = stage ? getComputedStyle(stage) : null;
+          const canvasStyle = canvas ? getComputedStyle(canvas) : null;
+          const dockRect = dock?.getBoundingClientRect();
+          panel.textContent = [
+            'innerH=' + window.innerHeight + ' outerH=' + window.outerHeight +
+              ' vv=' + Math.round(window.visualViewport ? window.visualViewport.height : -1),
+            'docElH=' + document.documentElement.clientHeight + ' bodyH=' + document.body.scrollHeight +
+              ' scrollY=' + Math.round(window.scrollY),
+            'sai-bottom=' + getComputedStyle(probe).paddingBottom,
+            'html bg=' + cs.backgroundColor + ' scheme=' + cs.colorScheme,
+            'body bg=' + getComputedStyle(document.body).backgroundColor,
+            'meta theme-color=' + (document.querySelector('meta[name="theme-color"]')?.content ?? 'none'),
+            'canvas overflow=' + canvasStyle?.overflowY + ' scrollTop=' + Math.round(canvas?.scrollTop ?? 0),
+            'stage height=' + stageStyle?.height + ' transform=' + stageStyle?.transform,
+            'keyboard=' + stage?.getAttribute('data-keyboard-compact') +
+              ' inset=' + stageStyle?.getPropertyValue('--stage-keyboard-inset'),
+            'dock bottom=' + Math.round(dockRect?.bottom ?? 0) +
+              ' viewport bottom=' + Math.round((window.visualViewport?.height ?? window.innerHeight) + (window.visualViewport?.offsetTop ?? 0)),
+          ].join('\n');
+        };
+        report();
+        setInterval(report, 1000);
+      }
+    </script>
+  </body>
+</html>
